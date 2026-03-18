@@ -1,118 +1,114 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import toast from "react-hot-toast";
 import { deleteEmployee, getAllEmployees } from "../services/employeeService";
-import { useAuth } from "../context/AuthContext";
 
 export default function Employees() {
   const [employees, setEmployees] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const { user } = useAuth();
-
-  const isAdmin = user?.role === "ADMIN";
+  const [search, setSearch] = useState("");
 
   const fetchEmployees = async () => {
     try {
-      setLoading(true);
-      const data = await getAllEmployees();
-      setEmployees(data || []);
+      const data = await getAllEmployees(0, 100, search);
+      setEmployees(data?.content || []);
     } catch (error) {
-      console.error("Error fetching employees:", error);
-    } finally {
-      setLoading(false);
+      toast.error("Failed to fetch employees");
+      console.error(error);
     }
   };
 
   useEffect(() => {
     fetchEmployees();
-  }, []);
+  }, [search]);
 
   const handleDelete = async (id) => {
-    const confirmDelete = window.confirm("Are you sure you want to delete this employee?");
-    if (!confirmDelete) return;
-
     try {
       await deleteEmployee(id);
+      toast.success("Employee deleted successfully");
       fetchEmployees();
     } catch (error) {
-      console.error("Error deleting employee:", error);
+      toast.error("Failed to delete employee");
+      console.error(error);
     }
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col items-start justify-between gap-4 rounded-3xl bg-white p-6 shadow-sm md:flex-row md:items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Employees</h1>
-          <p className="text-sm text-slate-500">
-            {isAdmin
-              ? "Manage employee records from here."
-              : "View employee records shared by admin."}
-          </p>
-        </div>
+      <div className="rounded-3xl bg-white p-6 shadow-sm">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-slate-900">Employees</h1>
+            <p className="text-sm text-slate-500">Create, update and delete employee records</p>
+          </div>
 
-        {isAdmin && (
           <Link
             to="/employees/add"
-            className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
+            className="rounded-2xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white"
           >
             Add Employee
           </Link>
-        )}
+        </div>
+
+        <input
+          type="text"
+          placeholder="Search employees..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="mt-6 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none"
+        />
       </div>
 
-      <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-        {loading ? (
-          <div className="p-6 text-slate-500">Loading employees...</div>
-        ) : employees.length === 0 ? (
-          <div className="p-6 text-slate-500">No employees found.</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full">
-              <thead className="bg-slate-50">
-                <tr>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-slate-700">ID</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-slate-700">Name</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-slate-700">Email</th>
-                  {isAdmin && (
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-slate-700">
-                      Actions
-                    </th>
-                  )}
+      <div className="overflow-x-auto rounded-3xl bg-white p-6 shadow-sm">
+        <table className="w-full min-w-[1000px]">
+          <thead>
+            <tr className="border-b text-left text-sm text-slate-500">
+              <th className="py-4">Emp ID</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Department</th>
+              <th>Designation</th>
+              <th>Salary</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {employees.length > 0 ? (
+              employees.map((emp) => (
+                <tr key={emp.id} className="border-b text-sm text-slate-700">
+                  <td className="py-4">{emp.employeeId}</td>
+                  <td>{emp.name}</td>
+                  <td>{emp.email}</td>
+                  <td>{emp.phone}</td>
+                  <td>{emp.department}</td>
+                  <td>{emp.designation}</td>
+                  <td>₹ {emp.salary}</td>
+                  <td className="space-x-2">
+                    <Link
+                      to={`/employees/edit/${emp.id}`}
+                      className="rounded-xl bg-amber-100 px-3 py-2 text-amber-700"
+                    >
+                      Edit
+                    </Link>
+                    <button
+                      onClick={() => handleDelete(emp.id)}
+                      className="rounded-xl bg-red-100 px-3 py-2 text-red-700"
+                    >
+                      Delete
+                    </button>
+                  </td>
                 </tr>
-              </thead>
-
-              <tbody>
-                {employees.map((employee) => (
-                  <tr key={employee.id} className="border-t border-slate-100">
-                    <td className="px-6 py-4 text-sm text-slate-700">{employee.id}</td>
-                    <td className="px-6 py-4 text-sm text-slate-700">{employee.name}</td>
-                    <td className="px-6 py-4 text-sm text-slate-700">{employee.email}</td>
-
-                    {isAdmin && (
-                      <td className="px-6 py-4">
-                        <div className="flex gap-3">
-                          <Link
-                            to={`/employees/edit/${employee.id}`}
-                            className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-600"
-                          >
-                            Edit
-                          </Link>
-
-                          <button
-                            onClick={() => handleDelete(employee.id)}
-                            className="rounded-lg bg-red-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-600"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+              ))
+            ) : (
+              <tr>
+                <td colSpan="8" className="py-8 text-center text-slate-500">
+                  No employees found
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
       </div>
     </div>
   );

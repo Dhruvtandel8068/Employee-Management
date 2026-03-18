@@ -1,7 +1,7 @@
 import api from "./api";
 
-export const getAllEmployees = async () => {
-  const response = await api.get("/employees");
+export const getAllEmployees = async (page = 0, size = 100, search = "") => {
+  const response = await api.get(`/employees?page=${page}&size=${size}&search=${search}`);
   return response.data;
 };
 

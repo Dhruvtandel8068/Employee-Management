@@ -1,42 +1,49 @@
 package com.dhruv.controller;
 
+import com.dhruv.dto.EmployeeDTO;
 import com.dhruv.model.entity.Employee;
 import com.dhruv.service.EmployeeService;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/employees")
+@CrossOrigin(origins = "http://localhost:5173")
 public class EmployeeController {
 
-    @Autowired
-    private EmployeeService employeeService;
+    private final EmployeeService service;
+
+    public EmployeeController(EmployeeService service) {
+        this.service = service;
+    }
 
     @PostMapping
-    public Employee createEmployee(@RequestBody Employee employee) {
-        return employeeService.saveEmployee(employee);
-    }
-
-    @GetMapping
-    public List<Employee> getAllEmployees() {
-        return employeeService.getAllEmployees();
-    }
-
-    @GetMapping("/{id}")
-    public Employee getEmployeeById(@PathVariable Integer id) {
-        return employeeService.getEmployeeById(id);
+    public Employee create(@RequestBody EmployeeDTO dto) {
+        return service.create(dto);
     }
 
     @PutMapping("/{id}")
-    public Employee updateEmployee(@PathVariable Integer id, @RequestBody Employee employee) {
-        return employeeService.updateEmployee(id, employee);
+    public Employee update(@PathVariable Long id, @RequestBody EmployeeDTO dto) {
+        return service.update(id, dto);
+    }
+
+    @GetMapping
+    public Page<Employee> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "") String search
+    ) {
+        return service.getAll(page, size, search);
+    }
+
+    @GetMapping("/{id}")
+    public Employee getById(@PathVariable Long id) {
+        return service.getById(id);
     }
 
     @DeleteMapping("/{id}")
-    public String deleteEmployee(@PathVariable Integer id) {
-        employeeService.deleteEmployee(id);
+    public String delete(@PathVariable Long id) {
+        service.delete(id);
         return "Employee deleted successfully";
     }
 }

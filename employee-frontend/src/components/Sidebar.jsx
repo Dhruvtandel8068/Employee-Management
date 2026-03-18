@@ -1,61 +1,66 @@
-import { LayoutDashboard, Users, UserPlus } from "lucide-react";
-import { NavLink } from "react-router-dom";
+import { LayoutDashboard, Users, UserPlus, UserCircle2, LogOut } from "lucide-react";
+import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 export default function Sidebar() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
-  const adminNavItems = [
-    { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
-    { label: "Employees", path: "/employees", icon: Users },
-    { label: "Add Employee", path: "/employees/add", icon: UserPlus },
-  ];
+  const handleLogout = () => {
+    logout();
+    navigate("/login");
+  };
 
-  const userNavItems = [
-    { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
-    { label: "Employees", path: "/employees", icon: Users },
-  ];
-
-  const navItems = user?.role === "ADMIN" ? adminNavItems : userNavItems;
+  const navItemClass = ({ isActive }) =>
+    `flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium transition ${
+      isActive
+        ? "bg-white text-slate-900 shadow-md"
+        : "text-slate-300 hover:bg-slate-800 hover:text-white"
+    }`;
 
   return (
-    <aside className="hidden w-72 border-r border-slate-200 bg-white p-6 lg:block">
-      <div className="mb-8">
-        <div className="mb-2 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600 text-lg font-bold text-white">
-          {user?.name?.charAt(0)?.toUpperCase() || "U"}
+    <aside className="hidden w-80 bg-slate-950 text-white lg:block">
+      <div className="flex h-full flex-col px-6 py-7">
+        <div className="mb-8">
+          <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-indigo-500 to-blue-500 text-2xl font-bold">
+            {user?.name?.charAt(0)?.toUpperCase() || "E"}
+          </div>
+          <h2 className="text-3xl font-bold">Dhruv Employee Hub</h2>
+          <p className="mt-1 text-sm text-slate-400">
+            {user?.role === "ADMIN" ? "Admin workspace" : "Employee workspace"}
+          </p>
         </div>
 
-        <h1 className="text-xl font-bold text-slate-900">
-          {user?.role === "ADMIN" ? "Admin Panel" : "User Panel"}
-        </h1>
+        <nav className="space-y-3">
+          <NavLink to="/dashboard" className={navItemClass}>
+            <LayoutDashboard size={18} />
+            Dashboard
+          </NavLink>
 
-        <p className="text-sm text-slate-500">
-          Logged in as {user?.name} ({user?.role})
-        </p>
+          <NavLink to="/employees" className={navItemClass}>
+            <Users size={18} />
+            Employees
+          </NavLink>
+
+          <NavLink to="/employees/add" className={navItemClass}>
+            <UserPlus size={18} />
+            Add Employee
+          </NavLink>
+
+          <NavLink to="/profile" className={navItemClass}>
+            <UserCircle2 size={18} />
+            My Profile
+          </NavLink>
+        </nav>
+
+        <button
+          onClick={handleLogout}
+          className="mt-auto flex items-center gap-3 rounded-2xl bg-red-500 px-4 py-3 text-sm font-semibold text-white transition hover:bg-red-600"
+        >
+          <LogOut size={18} />
+          Logout
+        </button>
       </div>
-
-      <nav className="space-y-2">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-
-          return (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium transition ${
-                  isActive
-                    ? "bg-indigo-50 text-indigo-700"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                }`
-              }
-            >
-              <Icon size={18} />
-              {item.label}
-            </NavLink>
-          );
-        })}
-      </nav>
     </aside>
   );
 }
